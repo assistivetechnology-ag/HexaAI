@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leica: MCP Development System Architecture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .architecture {
+            display: grid;
+            gap: 30px;
+        }
+
+        .layer {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: 2px solid #e2e8f0;
+            position: relative;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .layer:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .layer-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #4a5568;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .layer-icon {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2em;
+        }
+
+        .components {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .component {
+            background: linear-gradient(135deg, #f7fafc, #edf2f7);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid #cbd5e0;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .component:hover {
+            background: linear-gradient(135deg, #edf2f7, #e2e8f0);
+            border-color: #667eea;
+            transform: scale(1.02);
+        }
+
+        .component::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .component-name {
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .component-desc {
+            color: #4a5568;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .tool {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.9em;
+            color: #4a5568;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .tool:hover {
+            background: #667eea;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .flow-diagram {
+            margin-top: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .flow-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #4a5568;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .flow-steps {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            position: relative;
+        }
+
+        .flow-step {
+            flex: 1;
+            min-width: 150px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            position: relative;
+            animation: pulse 2s infinite;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .flow-step:hover {
+            transform: scale(1.05);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.9; }
+        }
+
+        .flow-step-number {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 30px;
+            height: 30px;
+            background: white;
+            color: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border: 2px solid #667eea;
+        }
+
+        .arrow {
+            position: absolute;
+            top: 50%;
+            width: 30px;
+            height: 2px;
+            background: #cbd5e0;
+            transform: translateY(-50%);
+        }
+
+        .arrow::after {
+            content: '';
+            position: absolute;
+            right: -5px;
+            top: -4px;
+            width: 10px;
+            height: 10px;
+            border-top: 2px solid #cbd5e0;
+            border-right: 2px solid #cbd5e0;
+            transform: rotate(45deg);
+        }
+
+        .connection-lines {
+            position: relative;
+            height: 100px;
+            margin: 30px 0;
+        }
+
+        .connection {
+            position: absolute;
+            width: 2px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            opacity: 0.3;
+            animation: flow 2s linear infinite;
+        }
+
+        @keyframes flow {
+            0% { transform: translateY(-10px); opacity: 0.3; }
+            50% { transform: translateY(0); opacity: 0.6; }
+            100% { transform: translateY(10px); opacity: 0.3; }
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8em;
+            margin-left: 10px;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .tech {
+            padding: 5px 12px;
+            background: #805ad5;
+            color: white;
+            border-radius: 5px;
+            font-size: 0.85em;
+        }
+
+        @media (max-width: 768px) {
+            .components {
+                grid-template-columns: 1fr;
+            }
+            
+            .flow-steps {
+                flex-direction: column;
+            }
+            
+            .arrow {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Leica MCP Development System Architecture</h1>
+        <p class="subtitle">AI-Powered Development Pipeline with RAG and Peer Review<br>Proposed by greymatters GmbH</p>
+
+        <div class="architecture">
+            <!-- Orchestration Layer -->
+            <div class="layer">
+                <div class="layer-title">
+                    <div class="layer-icon">🎯</div>
+                    Orchestration Layer
+                    <span class="badge">Control Plane</span>
+                </div>
+                <div class="components">
+                    <div class="component">
+                        <div class="component-name">Development Orchestrator</div>
+                        <div class="component-desc">
+                            Coordinates the entire development lifecycle, managing model interactions and tool executions
+                        </div>
+                        <div class="tech-stack">
+                            <span class="tech">Python</span>
+                            <span class="tech">AsyncIO</span>
+                            <span class="tech">WebSockets</span>
+                        </div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">Phase Manager</div>
+                        <div class="component-desc">
+                            Controls development phases: Requirements → Design → Implementation → Testing → Review
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Models Layer -->
+            <div class="layer">
+                <div class="layer-title">
+                    <div class="layer-icon">🤖</div>
+                    AI Models Layer
+                    <span class="badge">Intelligence</span>
+                </div>
+                <div class="components">
+                    <div class="component">
+                        <div class="component-name">Developer Model</div>
+                        <div class="component-desc">
+                            Primary model (GPT-4/Local LLM) that analyzes requirements, searches codebase via RAG, and implements solutions
+                        </div>
+                        <div class="tech-stack">
+                            <span class="tech">OpenAI API</span>
+                            <span class="tech">vLLM</span>
+                        </div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">Reviewer Model</div>
+                        <div class="component-desc">
+                            Secondary model that performs code review, analyzes build outputs, and suggests improvements
+                        </div>
+                        <div class="tech-stack">
+                            <span class="tech">OpenAI API</span>
+                            <span class="tech">Code Analysis</span>
+                        </div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">Model Server</div>
+                        <div class="component-desc">
+                            Local OpenAI-compatible server (vLLM/Ollama) hosting the language models
+                        </div>
+                        <div class="tech-stack">
+                            <span class="tech">vLLM</span>
+                            <span class="tech">CUDA</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MCP Server Layer -->
+            <div class="layer">
+                <div class="layer-title">
+                    <div class="layer-icon">🔧</div>
+                    MCP Server Layer
+                    <span class="badge">Tool Provider</span>
+                </div>
+                <div class="components">
+                    <div class="component">
+                        <div class="component-name">MCP Server Core</div>
+                        <div class="component-desc">
+                            JSON-RPC server implementing Model Context Protocol, handling tool registration and execution
+                        </div>
+                        <div class="tech-stack">
+                            <span class="tech">WebSocket</span>
+                            <span class="tech">JSON-RPC</span>
+                        </div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">RAG Engine</div>
+                        <div class="component-desc">
+                            Semantic search over codebase using vector embeddings for context-aware code retrieval
+                        </div>
+                        <div class="tech-stack">
+                            <span class="tech">ChromaDB</span>
+                            <span class="tech">Embeddings</span>
+                        </div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">Tool Registry</div>
+                        <div class="component-desc">
+                            Manages available tools and their schemas for model consumption
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <div class="layer-title" style="font-size: 1.1em; margin-bottom: 15px;">
+                        <div class="layer-icon" style="width: 25px; height: 25px; font-size: 1em;">⚡</div>
+                        Available Tools
+                    </div>
+                    <div class="tools-grid">
+                        <div class="tool">🔍 search_codebase</div>
+                        <div class="tool">📖 read_file</div>
+                        <div class="tool">✏️ write_file</div>
+                        <div class="tool">🧪 run_tests</div>
+                        <div class="tool">🔨 build_project</div>
+                        <div class="tool">🎨 run_linter</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Layer -->
+            <div class="layer">
+                <div class="layer-title">
+                    <div class="layer-icon">💾</div>
+                    Data & Storage Layer
+                    <span class="badge">Persistence</span>
+                </div>
+                <div class="components">
+                    <div class="component">
+                        <div class="component-name">Codebase</div>
+                        <div class="component-desc">
+                            Source code repository containing the project files, tests, and documentation
+                        </div>
+                        <div class="tech-stack">
+                            <span class="tech">Git</span>
+                            <span class="tech">File System</span>
+                        </div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">Vector Database</div>
+                        <div class="component-desc">
+                            Stores code embeddings for semantic search, enabling intelligent code discovery
+                        </div>
+                        <div class="tech-stack">
+                            <span class="tech">ChromaDB</span>
+                            <span class="tech">Embeddings</span>
+                        </div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">Build Artifacts</div>
+                        <div class="component-desc">
+                            Compiled code, test results, and deployment packages
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Process Flow -->
+        <div class="flow-diagram">
+            <div class="flow-title">📊 Development Process Flow</div>
+            <div class="flow-steps">
+                <div class="flow-step">
+                    <div class="flow-step-number">1</div>
+                    <strong>Requirement Input</strong>
+                    <div style="font-size: 0.85em; margin-top: 5px;">User story or feature request</div>
+                </div>
+                
+                <div class="flow-step">
+                    <div class="flow-step-number">2</div>
+                    <strong>RAG Search</strong>
+                    <div style="font-size: 0.85em; margin-top: 5px;">Find relevant code context</div>
+                </div>
+                
+                <div class="flow-step">
+                    <div class="flow-step-number">3</div>
+                    <strong>Implementation</strong>
+                    <div style="font-size: 0.85em; margin-top: 5px;">Developer model codes solution</div>
+                </div>
+                
+                <div class="flow-step">
+                    <div class="flow-step-number">4</div>
+                    <strong>Testing & Build</strong>
+                    <div style="font-size: 0.85em; margin-top: 5px;">Run tests and compile</div>
+                </div>
+                
+                <div class="flow-step">
+                    <div class="flow-step-number">5</div>
+                    <strong>Peer Review</strong>
+                    <div style="font-size: 0.85em; margin-top: 5px;">Reviewer model analyzes</div>
+                </div>
+                
+                <div class="flow-step">
+                    <div class="flow-step-number">6</div>
+                    <strong>Refinement</strong>
+                    <div style="font-size: 0.85em; margin-top: 5px;">Apply fixes if needed</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Features -->
+        <div class="flow-diagram" style="margin-top: 20px;">
+            <div class="flow-title">✨ Key System Features</div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                <div style="padding: 15px; background: linear-gradient(135deg, #f7fafc, #edf2f7); border-radius: 10px;">
+                    <strong style="color: #667eea;">🔄 Autonomous Development</strong>
+                    <p style="margin-top: 10px; color: #4a5568; font-size: 0.9em;">
+                        Complete development cycles from requirements to tested code without human intervention
+                    </p>
+                </div>
+                <div style="padding: 15px; background: linear-gradient(135deg, #f7fafc, #edf2f7); border-radius: 10px;">
+                    <strong style="color: #667eea;">🎯 Context-Aware RAG</strong>
+                    <p style="margin-top: 10px; color: #4a5568; font-size: 0.9em;">
+                        Semantic search over codebase ensures relevant context for accurate implementations
+                    </p>
+                </div>
+                <div style="padding: 15px; background: linear-gradient(135deg, #f7fafc, #edf2f7); border-radius: 10px;">
+                    <strong style="color: #667eea;">👥 Peer Review System</strong>
+                    <p style="margin-top: 10px; color: #4a5568; font-size: 0.9em;">
+                        Second model validates implementation quality and suggests improvements
+                    </p>
+                </div>
+                <div style="padding: 15px; background: linear-gradient(135deg, #f7fafc, #edf2f7); border-radius: 10px;">
+                    <strong style="color: #667eea;">🔧 Extensible Tools</strong>
+                    <p style="margin-top: 10px; color: #4a5568; font-size: 0.9em;">
+                        MCP protocol allows easy addition of new development tools and capabilities
+                    </p>
+                </div>
+                <div style="padding: 15px; background: linear-gradient(135deg, #f7fafc, #edf2f7); border-radius: 10px;">
+                    <strong style="color: #667eea;">🐳 Containerized</strong>
+                    <p style="margin-top: 10px; color: #4a5568; font-size: 0.9em;">
+                        Docker-based deployment for consistent environments and easy scaling
+                    </p>
+                </div>
+                <div style="padding: 15px; background: linear-gradient(135deg, #f7fafc, #edf2f7); border-radius: 10px;">
+                    <strong style="color: #667eea;">♻️ Feedback Loop</strong>
+                    <p style="margin-top: 10px; color: #4a5568; font-size: 0.9em;">
+                        Automatic application of review suggestions with re-testing and validation
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Add interactive tooltips
+        document.querySelectorAll('.component').forEach(component => {
+            component.addEventListener('click', function() {
+                this.style.transform = 'scale(1.05)';
+                setTimeout(() => {
+                    this.style.transform = 'scale(1.02)';
+                }, 200);
+            });
+        });
+
+        // Animate flow steps on page load
+        document.querySelectorAll('.flow-step').forEach((step, index) => {
+            step.style.opacity = '0';
+            step.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                step.style.transition = 'all 0.5s ease';
+                step.style.opacity = '1';
+                step.style.transform = 'translateY(0)';
+            }, index * 200);
+        });
+
+        // Add hover effect to tools
+        document.querySelectorAll('.tool').forEach(tool => {
+            tool.addEventListener('mouseenter', function() {
+                this.style.transform = 'scale(1.1) rotate(2deg)';
+            });
+            tool.addEventListener('mouseleave', function() {
+                this.style.transform = 'scale(1) rotate(0deg)';
+            });
+        });
+    </script>
+</body>
+</html>
